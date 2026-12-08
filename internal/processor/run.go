@@ -3,11 +3,12 @@ package processor
 import (
 	"context"
 	"fmt"
+	"log"
+	"strconv"
+
 	internalservice "github.com/coding-ia/renovate-controller/internal/service"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/go-github/v69/github"
-	"log"
-	"strconv"
 )
 
 type RenovateTaskFunc interface {
@@ -71,7 +72,7 @@ func Run(ctx context.Context, githubConfig *GitHubConfig, runConfig *RunCommandO
 		return fmt.Errorf("error generating JWT: %v", err)
 	}
 
-	client, err := internalservice.CreateClient(tokenString, githubConfig.Endpoint)
+	client, err := internalservice.CreateClient(ctx, tokenString, githubConfig.Endpoint)
 	if err != nil {
 		return fmt.Errorf("error creating github client: %v", err)
 	}

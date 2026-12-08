@@ -3,13 +3,14 @@ package processor
 import (
 	"context"
 	"fmt"
+	"log"
+	"os"
+	"text/template"
+
 	"github.com/coding-ia/renovate-controller/internal/service"
 	"github.com/coding-ia/renovate-controller/internal/store"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/go-github/v69/github"
-	"log"
-	"os"
-	"text/template"
 )
 
 type GenerateTaskFunc interface {
@@ -62,7 +63,7 @@ func Generate(ctx context.Context, githubConfig *GitHubConfig, options GenerateC
 		return fmt.Errorf("error generating JWT: %v", err)
 	}
 
-	client, err := service.CreateClient(tokenString, githubConfig.Endpoint)
+	client, err := service.CreateClient(ctx, tokenString, githubConfig.Endpoint)
 	if err != nil {
 		return fmt.Errorf("error creating github client: %v", err)
 	}

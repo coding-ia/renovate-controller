@@ -4,12 +4,13 @@ import (
 	"context"
 	"crypto/rsa"
 	"fmt"
-	"github.com/golang-jwt/jwt/v5"
-	"github.com/google/go-github/v69/github"
-	"golang.org/x/oauth2"
 	"log"
 	"net/url"
 	"time"
+
+	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/go-github/v69/github"
+	"golang.org/x/oauth2"
 )
 
 type enumerateFunc func(context.Context, *github.Installation)
@@ -34,7 +35,7 @@ func NewRenovateGitHubApplicationService(client *github.Client) *ApplicationServ
 func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Context, processor enumerateFunc) error {
 	opts := &github.ListOptions{PerPage: 10}
 	for {
-		installations, resp, err := a.Client.Apps.ListInstallations(context.Background(), opts)
+		installations, resp, err := a.Client.Apps.ListInstallations(ctx, opts)
 
 		if err != nil {
 			return err
@@ -55,24 +56,24 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 }
 
 func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, installationId int64, processor processFunc) error {
-	installation, _, err := a.Client.Apps.GetInstallation(context.Background(), installationId)
+	installation, _, err := a.Client.Apps.GetInstallation(ctx, installationId)
 
 	if err != nil {
 		return err
 	}
 
-	token, _, err := a.Client.Apps.CreateInstallationToken(context.Background(), installation.GetID(), nil)
+	token, _, err := a.Client.Apps.CreateInstallationToken(ctx, installation.GetID(), nil)
 	if err != nil {
 		return err
 	}
 
 	installationToken := token.GetToken()
-	installationClient, _ := CreateClient(installationToken, a.Client.BaseURL.Host)
+	installationClient, _ := CreateClient(ctx, installationToken, a.Client.BaseURL.Host)
 
 	var repoList []string
 	repoOpts := &github.ListOptions{PerPage: 10}
 	for {
-		repos, repoResp, err := installationClient.Apps.ListRepos(context.Background(), repoOpts)
+		repos, repoResp, err := installationClient.Apps.ListRepos(ctx, repoOpts)
 		if err != nil {
 			return err
 		}
@@ -93,11 +94,11 @@ func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, 
 	return nil
 }
 
-func CreateClient(token string, endpoint string) (*github.Client, error) {
+func CreateClient(ctx context.Context, token string, endpoint string) (*github.Client, error) {
 	ts := oauth2.StaticTokenSource(
 		&oauth2.Token{AccessToken: token},
 	)
-	tc := oauth2.NewClient(context.Background(), ts)
+	tc := oauth2.NewClient(ctx, ts)
 
 	var client *github.Client
 	if endpoint == "" || endpoint == "api.github.com" {
