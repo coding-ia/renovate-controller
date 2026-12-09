@@ -82,7 +82,15 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	case *github.InstallationEvent:
 		switch e.GetAction() {
 		case "created", "unsuspend":
-			svc := service.NewRenovateTaskService(config)
+			svc, err := service.NewRenovateTaskService(ctx, config)
+			if err != nil {
+				fmt.Printf("Error creating task service: %s\n", err)
+				return events.APIGatewayProxyResponse{
+					Body:       "",
+					StatusCode: 200,
+				}, nil
+			}
+
 			installationID := strconv.FormatInt(*e.Installation.ID, 10)
 
 			taskConfig := service.RunTaskConfig{
@@ -94,7 +102,15 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		}
 	case *github.InstallationRepositoriesEvent:
 		if e.GetAction() == "added" {
-			svc := service.NewRenovateTaskService(config)
+			svc, err := service.NewRenovateTaskService(ctx, config)
+			if err != nil {
+				fmt.Printf("Error creating task service: %s\n", err)
+				return events.APIGatewayProxyResponse{
+					Body:       "",
+					StatusCode: 200,
+				}, nil
+			}
+
 			installationID := strconv.FormatInt(*e.Installation.ID, 10)
 
 			taskConfig := service.RunTaskConfig{

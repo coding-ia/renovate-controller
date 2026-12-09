@@ -55,7 +55,7 @@ func (r RenovateCommand) CreateRenovateTasks(ctx context.Context) error {
 	svc := internalservice.NewRenovateGitHubApplicationService(r.GitHubClient)
 	err := svc.EnumerateInstallationRepositories(ctx, renovateTask.CreateTask)
 	if err != nil {
-		return fmt.Errorf("error while processing repositoriest: %v", err)
+		return fmt.Errorf("error while processing repositories: %w", err)
 	}
 
 	return nil
@@ -107,13 +107,17 @@ func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.
 		},
 	}
 
-	svc := internalservice.NewRenovateTaskService(config)
+	svc, err := internalservice.NewRenovateTaskService(ctx, config)
+	if err != nil {
+		log.Printf("error creating task service: %v", err)
+		return
+	}
 
 	taskConfig := internalservice.RunTaskConfig{
 		ApplicationID:  r.TaskOptions.ApplicationID,
 		InstallationID: installationID,
 	}
-	_, err := svc.RunTask(ctx, taskConfig)
+	_, err = svc.RunTask(ctx, taskConfig)
 	if err != nil {
 		log.Printf("error running task: %v", err)
 		return
