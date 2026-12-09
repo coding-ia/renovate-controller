@@ -14,7 +14,7 @@ import (
 )
 
 type GenerateTaskFunc interface {
-	GenerateConfig(ctx context.Context, organization string, repos []string, installationToken string, endpoint string)
+	GenerateConfig(ctx context.Context, organization string, repos []string, installationToken string, endpoint string) error
 }
 
 type GenerateTask interface {
@@ -46,7 +46,7 @@ func (g GenerateCommand) GenerateConfig(ctx context.Context) error {
 	svc := service.NewRenovateGitHubApplicationService(g.GitHubClient)
 	err := svc.ProcessInstallationRepository(ctx, g.CommandOptions.InstallationID, generateTask.GenerateConfig)
 	if err != nil {
-		return fmt.Errorf("error while processing repositoriest: %v", err)
+		return fmt.Errorf("error while processing repositories: %w", err)
 	}
 
 	return nil
@@ -89,18 +89,15 @@ type TemplateData struct {
 	Repositories      []string
 }
 
-func (g GenerateFuncCallback) GenerateConfig(ctx context.Context, organization string, repos []string, installationToken string, endpoint string) {
+func (g GenerateFuncCallback) GenerateConfig(ctx context.Context, organization string, repos []string, installationToken string, endpoint string) error {
 	config, err := store.GetS3Object(ctx, g.Command.CommandOptions.S3Bucket, g.Command.CommandOptions.S3ConfigKey)
 	if err != nil {
-		log.Printf("error getting SSM parameter: %v", err)
-		return
+		return fmt.Errorf("error getting SSM parameter: %w", err)
 	}
-	_ = config
 
 	tmpl, err := template.New("config").Parse(config)
 	if err != nil {
-		log.Printf("Failed to parse template: %v", err)
-		return
+		return fmt.Errorf("failed to parse template: %w", err)
 	}
 
 	data := TemplateData{
@@ -114,16 +111,15 @@ func (g GenerateFuncCallback) GenerateConfig(ctx context.Context, organization s
 
 	file, err := os.Create(g.Command.CommandOptions.Output)
 	if err != nil {
-		log.Printf("Failed to create file: %v", err)
-		return
+		return fmt.Errorf("failed to create file: %w", err)
 	}
 	defer file.Close()
 
 	err = tmpl.Execute(file, data)
 	if err != nil {
-		log.Printf("Failed to execute template: %v", err)
-		return
+		return fmt.Errorf("failed to execute template: %w", err)
 	}
 
 	log.Printf("Template successfully created at '%s'", g.Command.CommandOptions.Output)
+	return nil
 }

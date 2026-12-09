@@ -14,7 +14,7 @@ import (
 )
 
 type enumerateFunc func(context.Context, *github.Installation)
-type processFunc func(context.Context, string, []string, string, string)
+type processFunc func(context.Context, string, []string, string, string) error
 
 type RenovateGitHubApplicationService interface {
 	EnumerateInstallationRepositories(processor enumerateFunc)

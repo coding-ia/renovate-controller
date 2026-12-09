@@ -3,13 +3,14 @@ package service
 import (
 	"context"
 	"fmt"
+	"log"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
-	"log"
 )
 
 type ECSVPCConfig struct {
@@ -70,6 +71,9 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 
 	if len(t.Config.AWSVPCConfig.SecurityGroups) == 0 {
 		securityGroups, err = filterSecurityGroups(ctx)
+		if err != nil {
+			return nil, err
+		}
 	} else {
 		securityGroups = t.Config.AWSVPCConfig.SecurityGroups
 	}
@@ -112,6 +116,10 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 	runTaskOutput, err := svc.RunTask(ctx, runTaskInput)
 	if err != nil {
 		return nil, err
+	}
+
+	if len(runTaskOutput.Tasks) == 0 {
+		return nil, fmt.Errorf("no task found")
 	}
 
 	return runTaskOutput, nil

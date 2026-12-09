@@ -2,10 +2,11 @@ package controller
 
 import (
 	"fmt"
+	"log"
+
 	"github.com/coding-ia/renovate-controller/internal/processor"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
-	"log"
 )
 
 var generateConfigCmd = &cobra.Command{
