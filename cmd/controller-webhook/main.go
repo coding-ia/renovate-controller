@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -36,16 +37,16 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	valid, err := validateGitHubSignature(request.Body, signature, []byte(webhookSecret))
 	if err != nil {
 		return events.APIGatewayProxyResponse{
-			Body:       fmt.Sprintf("{\"error\": \"Error validating signature: %s\"}", err),
-			StatusCode: 200,
+			Body:       "Unauthorized",
+			StatusCode: http.StatusUnauthorized,
 		}, nil
 	}
 
 	if !valid {
 		fmt.Println("Invalid signature")
 		return events.APIGatewayProxyResponse{
-			Body:       "{\"error\": \"Invalid signature\"}",
-			StatusCode: 200,
+			Body:       "Unauthorized",
+			StatusCode: http.StatusUnauthorized,
 		}, nil
 	}
 
@@ -53,8 +54,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	if err != nil {
 		fmt.Printf("Error parsing webhook: %s\n", err)
 		return events.APIGatewayProxyResponse{
-			Body:       "",
-			StatusCode: 200,
+			Body:       "Bad Request",
+			StatusCode: http.StatusBadRequest,
 		}, nil
 	}
 
@@ -86,8 +87,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 			if err != nil {
 				fmt.Printf("Error creating task service: %s\n", err)
 				return events.APIGatewayProxyResponse{
-					Body:       "",
-					StatusCode: 200,
+					Body:       "Internal Server Error",
+					StatusCode: http.StatusInternalServerError,
 				}, nil
 			}
 
@@ -106,8 +107,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 			if err != nil {
 				fmt.Printf("Error creating task service: %s\n", err)
 				return events.APIGatewayProxyResponse{
-					Body:       "",
-					StatusCode: 200,
+					Body:       "Internal Server Error",
+					StatusCode: http.StatusInternalServerError,
 				}, nil
 			}
 
@@ -125,8 +126,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	}
 
 	return events.APIGatewayProxyResponse{
-		Body:       "",
-		StatusCode: 200,
+		StatusCode: http.StatusOK,
 	}, nil
 }
 
