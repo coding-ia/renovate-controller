@@ -33,7 +33,7 @@ func NewRenovateGitHubApplicationService(client *github.Client) *ApplicationServ
 }
 
 func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Context, processor enumerateFunc) error {
-	opts := &github.ListOptions{PerPage: 10}
+	opts := &github.ListOptions{PerPage: 100}
 	for {
 		installations, resp, err := a.Client.Apps.ListInstallations(ctx, opts)
 
@@ -71,7 +71,7 @@ func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, 
 	installationClient, _ := CreateClient(ctx, installationToken, a.Client.BaseURL.Host)
 
 	var repoList []string
-	repoOpts := &github.ListOptions{PerPage: 10}
+	repoOpts := &github.ListOptions{PerPage: 100}
 	for {
 		repos, repoResp, err := installationClient.Apps.ListRepos(ctx, repoOpts)
 		if err != nil {
@@ -120,9 +120,9 @@ func CreateClient(ctx context.Context, token string, endpoint string) (*github.C
 func GenerateJWT(applicationID string, privateKey *rsa.PrivateKey) (string, error) {
 	// Create the claims
 	claims := jwt.MapClaims{
-		"iat": time.Now().Unix(),                      // Issued at time
-		"exp": time.Now().Add(time.Minute * 5).Unix(), // Expiration time (10 minutes from now)
-		"iss": applicationID,                          // GitHub App ID
+		"iat": time.Now().Add(time.Second * -60).Unix(), // Issued at time
+		"exp": time.Now().Add(time.Minute * 5).Unix(),   // Expiration time (10 minutes from now)
+		"iss": applicationID,                            // GitHub App ID
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
