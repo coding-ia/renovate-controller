@@ -31,8 +31,10 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		fmt.Println("Error parsing value for AWS_ECS_TASK_PUBLIC_IP")
 	}
 
-	eventType := request.Headers["X-GitHub-Event"]
-	signature := request.Headers["X-Hub-Signature-256"]
+	headers := createHeaders(request)
+
+	eventType := headers.Get("X-GitHub-Event")
+	signature := headers.Get("X-Hub-Signature-256")
 
 	valid, err := validateGitHubSignature(request.Body, signature, []byte(webhookSecret))
 	if err != nil {
@@ -161,6 +163,16 @@ func validateGitHubSignature(body string, signature string, secret []byte) (bool
 	}
 
 	return false, nil
+}
+
+func createHeaders(request events.APIGatewayProxyRequest) http.Header {
+	headers := make(http.Header)
+
+	for key, value := range request.Headers {
+		headers.Set(key, value)
+	}
+
+	return headers
 }
 
 func main() {
