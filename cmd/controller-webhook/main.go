@@ -6,13 +6,14 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"os"
+	"strconv"
+	"strings"
+
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/coding-ia/renovate-controller/internal/service"
 	"github.com/google/go-github/v69/github"
-	"os"
-	"strconv"
-	"strings"
 )
 
 func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
@@ -79,25 +80,30 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	switch e := event.(type) {
 	case *github.InstallationEvent:
-		svc := service.NewRenovateTaskService(config)
-		installationID := strconv.FormatInt(*e.Installation.ID, 10)
+		switch e.GetAction() {
+		case "created", "unsuspend":
+			svc := service.NewRenovateTaskService(config)
+			installationID := strconv.FormatInt(*e.Installation.ID, 10)
 
-		taskConfig := service.RunTaskConfig{
-			ApplicationID:  applicationID,
-			InstallationID: installationID,
+			taskConfig := service.RunTaskConfig{
+				ApplicationID:  applicationID,
+				InstallationID: installationID,
+			}
+
+			runTask(ctx, svc, taskConfig)
 		}
-
-		runTask(ctx, svc, taskConfig)
 	case *github.InstallationRepositoriesEvent:
-		svc := service.NewRenovateTaskService(config)
-		installationID := strconv.FormatInt(*e.Installation.ID, 10)
+		if e.GetAction() == "added" {
+			svc := service.NewRenovateTaskService(config)
+			installationID := strconv.FormatInt(*e.Installation.ID, 10)
 
-		taskConfig := service.RunTaskConfig{
-			ApplicationID:  applicationID,
-			InstallationID: installationID,
+			taskConfig := service.RunTaskConfig{
+				ApplicationID:  applicationID,
+				InstallationID: installationID,
+			}
+
+			runTask(ctx, svc, taskConfig)
 		}
-
-		runTask(ctx, svc, taskConfig)
 	default:
 		fmt.Printf("Unhandled event type: %s\n", eventType)
 	}
