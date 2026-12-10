@@ -43,7 +43,10 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 
 		for _, installation := range installations {
 			log.Printf("Processing installation %d", installation.GetID())
-			processor(ctx, installation)
+
+			if err := processor(ctx, installation); err != nil {
+				return err
+			}
 		}
 
 		if resp.NextPage == 0 {
