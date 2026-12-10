@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rsa"
+	"errors"
 	"fmt"
 	"log"
 	"net/url"
@@ -33,6 +34,8 @@ func NewRenovateGitHubApplicationService(client *github.Client) *ApplicationServ
 }
 
 func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Context, processor enumerateFunc) error {
+	var taskErrors error
+
 	opts := &github.ListOptions{PerPage: 100}
 	for {
 		installations, resp, err := a.Client.Apps.ListInstallations(ctx, opts)
@@ -45,7 +48,10 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 			log.Printf("Processing installation %d", installation.GetID())
 
 			if err := processor(ctx, installation); err != nil {
-				return err
+				taskErrors = errors.Join(
+					taskErrors,
+					fmt.Errorf("installation %d: %w", installation.GetID(), err),
+				)
 			}
 		}
 
@@ -55,7 +61,7 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 		opts.Page = resp.NextPage
 	}
 
-	return nil
+	return taskErrors
 }
 
 func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, installationId int64, processor processFunc) error {
