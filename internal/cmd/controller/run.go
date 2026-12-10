@@ -3,22 +3,22 @@ package controller
 import (
 	"context"
 	"fmt"
+	"strings"
+
 	"github.com/coding-ia/renovate-controller/internal/processor"
 	"github.com/coding-ia/renovate-controller/internal/secrets"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
-	"log"
-	"strings"
 )
 
 var runCmd = &cobra.Command{
 	Use:   "run",
 	Short: "Run renovate",
 	Long:  `Run renovate tasks in ECS cluster`,
-	Run:   runCommand,
+	RunE:  runCommand,
 }
 
-func runCommand(cmd *cobra.Command, args []string) {
+func runCommand(cmd *cobra.Command, args []string) error {
 	appId := viper.GetString("appId")
 	pemSecretArn := viper.GetString("pem-aws-secret")
 	githubEndpoint := viper.GetString("endpoint")
@@ -30,8 +30,7 @@ func runCommand(cmd *cobra.Command, args []string) {
 	ctx := cmd.Context()
 	privateKey, err := parsePrivateKey(ctx, pemSecretArn)
 	if err != nil {
-		fmt.Printf("Error retrieving private key: %v\n", err)
-		return
+		return fmt.Errorf("error retrieving private key: %w", err)
 	}
 
 	task := viper.GetString("task")
@@ -67,10 +66,7 @@ func runCommand(cmd *cobra.Command, args []string) {
 		Endpoint:      githubEndpoint,
 	}
 
-	err = processor.Run(ctx, githubConfig, runConfig)
-	if err != nil {
-		log.Fatal(err)
-	}
+	return processor.Run(ctx, githubConfig, runConfig)
 }
 
 func parsePrivateKey(ctx context.Context, pemSecretArn string) ([]byte, error) {

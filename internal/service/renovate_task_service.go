@@ -3,13 +3,14 @@ package service
 import (
 	"context"
 	"fmt"
+	"log"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
 	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/ecs"
 	"github.com/aws/aws-sdk-go-v2/service/ecs/types"
-	"log"
 )
 
 type ECSVPCConfig struct {
@@ -27,16 +28,28 @@ type ECSConfig struct {
 
 type TaskService struct {
 	Config ECSConfig
+
+	ecsClient *ecs.Client
+	ec2Client *ec2.Client
 }
 
 type RenovateTaskService interface {
 	RunTask(installationToken string, repository string, endpoint string) (*ecs.RunTaskOutput, error)
 }
 
-func NewRenovateTaskService(config ECSConfig) *TaskService {
-	return &TaskService{
-		Config: config,
+func NewRenovateTaskService(ctx context.Context, ecsConfig ECSConfig) (*TaskService, error) {
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		return nil, fmt.Errorf(
+			"failed to load AWS configuration: %w", err,
+		)
 	}
+
+	return &TaskService{
+		Config:    ecsConfig,
+		ecsClient: ecs.NewFromConfig(cfg),
+		ec2Client: ec2.NewFromConfig(cfg),
+	}, nil
 }
 
 type RunTaskConfig struct {
@@ -45,18 +58,12 @@ type RunTaskConfig struct {
 }
 
 func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ecs.RunTaskOutput, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	svc := ecs.NewFromConfig(cfg)
-
 	var subnets []string
 	var securityGroups []string
+	var err error
 
 	if len(t.Config.AWSVPCConfig.Subnets) == 0 {
-		subnets, err = filterSubnets(ctx)
+		subnets, err = filterSubnets(ctx, t.ec2Client)
 		if err != nil {
 			return nil, err
 		}
@@ -69,7 +76,10 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 	}
 
 	if len(t.Config.AWSVPCConfig.SecurityGroups) == 0 {
-		securityGroups, err = filterSecurityGroups(ctx)
+		securityGroups, err = filterSecurityGroups(ctx, t.ec2Client)
+		if err != nil {
+			return nil, err
+		}
 	} else {
 		securityGroups = t.Config.AWSVPCConfig.SecurityGroups
 	}
@@ -109,22 +119,19 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 		},
 	}
 
-	runTaskOutput, err := svc.RunTask(ctx, runTaskInput)
+	runTaskOutput, err := t.ecsClient.RunTask(ctx, runTaskInput)
 	if err != nil {
 		return nil, err
+	}
+
+	if len(runTaskOutput.Tasks) == 0 {
+		return nil, fmt.Errorf("no task found")
 	}
 
 	return runTaskOutput, nil
 }
 
-func filterSubnets(ctx context.Context) ([]string, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	ec2Client := ec2.NewFromConfig(cfg)
-
+func filterSubnets(ctx context.Context, ec2Client *ec2.Client) ([]string, error) {
 	describeSubnetsInput := &ec2.DescribeSubnetsInput{
 		Filters: []ec2types.Filter{
 			{
@@ -147,14 +154,7 @@ func filterSubnets(ctx context.Context) ([]string, error) {
 	return subnetIDs, nil
 }
 
-func filterSecurityGroups(ctx context.Context) ([]string, error) {
-	cfg, err := config.LoadDefaultConfig(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	ec2Client := ec2.NewFromConfig(cfg)
-
+func filterSecurityGroups(ctx context.Context, ec2Client *ec2.Client) ([]string, error) {
 	filters := []ec2types.Filter{
 		{
 			Name:   aws.String("tag:renovate"),

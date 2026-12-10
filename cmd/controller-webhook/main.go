@@ -6,13 +6,15 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"net/http"
+	"os"
+	"strconv"
+	"strings"
+
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
 	"github.com/coding-ia/renovate-controller/internal/service"
 	"github.com/google/go-github/v69/github"
-	"os"
-	"strconv"
-	"strings"
 )
 
 func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events.APIGatewayProxyResponse, error) {
@@ -29,22 +31,24 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 		fmt.Println("Error parsing value for AWS_ECS_TASK_PUBLIC_IP")
 	}
 
-	eventType := request.Headers["X-GitHub-Event"]
-	signature := request.Headers["X-Hub-Signature-256"]
+	headers := createHeaders(request)
+
+	eventType := headers.Get("X-GitHub-Event")
+	signature := headers.Get("X-Hub-Signature-256")
 
 	valid, err := validateGitHubSignature(request.Body, signature, []byte(webhookSecret))
 	if err != nil {
 		return events.APIGatewayProxyResponse{
-			Body:       fmt.Sprintf("{\"error\": \"Error validating signature: %s\"}", err),
-			StatusCode: 200,
+			Body:       "Unauthorized",
+			StatusCode: http.StatusUnauthorized,
 		}, nil
 	}
 
 	if !valid {
 		fmt.Println("Invalid signature")
 		return events.APIGatewayProxyResponse{
-			Body:       "{\"error\": \"Invalid signature\"}",
-			StatusCode: 200,
+			Body:       "Unauthorized",
+			StatusCode: http.StatusUnauthorized,
 		}, nil
 	}
 
@@ -52,8 +56,8 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	if err != nil {
 		fmt.Printf("Error parsing webhook: %s\n", err)
 		return events.APIGatewayProxyResponse{
-			Body:       "",
-			StatusCode: 200,
+			Body:       "Bad Request",
+			StatusCode: http.StatusBadRequest,
 		}, nil
 	}
 
@@ -79,32 +83,52 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 
 	switch e := event.(type) {
 	case *github.InstallationEvent:
-		svc := service.NewRenovateTaskService(config)
-		installationID := strconv.FormatInt(*e.Installation.ID, 10)
+		switch e.GetAction() {
+		case "created", "unsuspend":
+			svc, err := service.NewRenovateTaskService(ctx, config)
+			if err != nil {
+				fmt.Printf("Error creating task service: %s\n", err)
+				return events.APIGatewayProxyResponse{
+					Body:       "Internal Server Error",
+					StatusCode: http.StatusInternalServerError,
+				}, nil
+			}
 
-		taskConfig := service.RunTaskConfig{
-			ApplicationID:  applicationID,
-			InstallationID: installationID,
+			installationID := strconv.FormatInt(*e.Installation.ID, 10)
+
+			taskConfig := service.RunTaskConfig{
+				ApplicationID:  applicationID,
+				InstallationID: installationID,
+			}
+
+			runTask(ctx, svc, taskConfig)
 		}
-
-		runTask(ctx, svc, taskConfig)
 	case *github.InstallationRepositoriesEvent:
-		svc := service.NewRenovateTaskService(config)
-		installationID := strconv.FormatInt(*e.Installation.ID, 10)
+		if e.GetAction() == "added" {
+			svc, err := service.NewRenovateTaskService(ctx, config)
+			if err != nil {
+				fmt.Printf("Error creating task service: %s\n", err)
+				return events.APIGatewayProxyResponse{
+					Body:       "Internal Server Error",
+					StatusCode: http.StatusInternalServerError,
+				}, nil
+			}
 
-		taskConfig := service.RunTaskConfig{
-			ApplicationID:  applicationID,
-			InstallationID: installationID,
+			installationID := strconv.FormatInt(*e.Installation.ID, 10)
+
+			taskConfig := service.RunTaskConfig{
+				ApplicationID:  applicationID,
+				InstallationID: installationID,
+			}
+
+			runTask(ctx, svc, taskConfig)
 		}
-
-		runTask(ctx, svc, taskConfig)
 	default:
 		fmt.Printf("Unhandled event type: %s\n", eventType)
 	}
 
 	return events.APIGatewayProxyResponse{
-		Body:       "",
-		StatusCode: 200,
+		StatusCode: http.StatusOK,
 	}, nil
 }
 
@@ -139,6 +163,16 @@ func validateGitHubSignature(body string, signature string, secret []byte) (bool
 	}
 
 	return false, nil
+}
+
+func createHeaders(request events.APIGatewayProxyRequest) http.Header {
+	headers := make(http.Header)
+
+	for key, value := range request.Headers {
+		headers.Set(key, value)
+	}
+
+	return headers
 }
 
 func main() {
