@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/rsa"
+	"errors"
 	"fmt"
 	"log"
 	"net/url"
@@ -13,7 +14,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-type enumerateFunc func(context.Context, *github.Installation)
+type enumerateFunc func(context.Context, *github.Installation) error
 type processFunc func(context.Context, string, []string, string, string) error
 
 type RenovateGitHubApplicationService interface {
@@ -33,17 +34,27 @@ func NewRenovateGitHubApplicationService(client *github.Client) *ApplicationServ
 }
 
 func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Context, processor enumerateFunc) error {
+	var taskErrors error
+
 	opts := &github.ListOptions{PerPage: 100}
 	for {
 		installations, resp, err := a.Client.Apps.ListInstallations(ctx, opts)
-
 		if err != nil {
-			return err
+			return errors.Join(
+				taskErrors,
+				fmt.Errorf("error listing installations: %w", err),
+			)
 		}
 
 		for _, installation := range installations {
 			log.Printf("Processing installation %d", installation.GetID())
-			processor(ctx, installation)
+
+			if err := processor(ctx, installation); err != nil {
+				taskErrors = errors.Join(
+					taskErrors,
+					fmt.Errorf("installation %d: %w", installation.GetID(), err),
+				)
+			}
 		}
 
 		if resp.NextPage == 0 {
@@ -52,7 +63,7 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 		opts.Page = resp.NextPage
 	}
 
-	return nil
+	return taskErrors
 }
 
 func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, installationId int64, processor processFunc) error {
@@ -89,9 +100,7 @@ func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, 
 	}
 
 	endpoint := fmt.Sprintf("%s://%s%s", a.Client.BaseURL.Scheme, a.Client.BaseURL.Host, a.Client.BaseURL.Path)
-	processor(ctx, *installation.Account.Login, repoList, installationToken, endpoint)
-
-	return nil
+	return processor(ctx, *installation.Account.Login, repoList, installationToken, endpoint)
 }
 
 func CreateClient(ctx context.Context, token string, endpoint string) (*github.Client, error) {

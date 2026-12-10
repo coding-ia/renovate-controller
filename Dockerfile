@@ -1,25 +1,18 @@
-FROM golang:1.24.1-alpine3.21 AS builder
+FROM golang:1.26-alpine AS builder
 
 ENV GO111MODULE=on \
-  CGO_ENABLED=1 \
+  CGO_ENABLED=0 \
   GOOS=linux \
   GOARCH=amd64
-
-RUN apk update && apk upgrade
-RUN apk add upx \
-  gcc \
-  musl-dev
 
 WORKDIR /src
 COPY . .
 
 RUN go build \
-  -ldflags "-s -w -extldflags '-static'" \
-  -o /bin/renovate-controller ./cmd/controller/main.go \
-  && strip /bin/renovate-controller \
-  && upx -q -9 /bin/renovate-controller
+  -ldflags "-s -w" \
+  -o /bin/renovate-controller ./cmd/controller/main.go
 
-FROM alpine:3.21
+FROM alpine:3.25
 
 COPY --from=builder /bin/renovate-controller /usr/local/renovate-controller
 

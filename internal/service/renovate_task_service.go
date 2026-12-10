@@ -124,6 +124,13 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 		return nil, err
 	}
 
+	if len(runTaskOutput.Failures) > 0 {
+		return nil, fmt.Errorf(
+			"ECS task failures: %+v",
+			runTaskOutput.Failures,
+		)
+	}
+
 	if len(runTaskOutput.Tasks) == 0 {
 		return nil, fmt.Errorf("no task found")
 	}
