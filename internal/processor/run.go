@@ -12,7 +12,7 @@ import (
 )
 
 type RenovateTaskFunc interface {
-	CreateTask(ctx context.Context, installation *github.Installation)
+	CreateTask(ctx context.Context, installation *github.Installation) error
 }
 
 type RenovateTask interface {
@@ -91,7 +91,7 @@ func Run(ctx context.Context, githubConfig *GitHubConfig, runConfig *RunCommandO
 	return nil
 }
 
-func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.Installation) {
+func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.Installation) error {
 	installationID := strconv.FormatInt(installation.GetID(), 10)
 
 	log.Printf("Creating renovate task for %s", *installation.Account.Login)
@@ -109,8 +109,7 @@ func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.
 
 	svc, err := internalservice.NewRenovateTaskService(ctx, config)
 	if err != nil {
-		log.Printf("error creating task service: %v", err)
-		return
+		return fmt.Errorf("error creating task service: %w", err)
 	}
 
 	taskConfig := internalservice.RunTaskConfig{
@@ -119,7 +118,8 @@ func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.
 	}
 	_, err = svc.RunTask(ctx, taskConfig)
 	if err != nil {
-		log.Printf("error running task: %v", err)
-		return
+		return fmt.Errorf("error running task: %w", err)
 	}
+
+	return nil
 }

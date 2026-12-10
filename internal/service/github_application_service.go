@@ -13,7 +13,7 @@ import (
 	"golang.org/x/oauth2"
 )
 
-type enumerateFunc func(context.Context, *github.Installation)
+type enumerateFunc func(context.Context, *github.Installation) error
 type processFunc func(context.Context, string, []string, string, string) error
 
 type RenovateGitHubApplicationService interface {
