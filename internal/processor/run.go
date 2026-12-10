@@ -69,12 +69,12 @@ func Run(ctx context.Context, githubConfig *GitHubConfig, runConfig *RunCommandO
 
 	tokenString, err := internalservice.GenerateJWT(githubConfig.ApplicationID, parsedKey)
 	if err != nil {
-		return fmt.Errorf("error generating JWT: %v", err)
+		return fmt.Errorf("error generating JWT: %w", err)
 	}
 
 	client, err := internalservice.CreateClient(ctx, tokenString, githubConfig.Endpoint)
 	if err != nil {
-		return fmt.Errorf("error creating github client: %v", err)
+		return fmt.Errorf("error creating github client: %w", err)
 	}
 
 	var renovateTask RenovateTask
@@ -85,7 +85,7 @@ func Run(ctx context.Context, githubConfig *GitHubConfig, runConfig *RunCommandO
 
 	err = renovateTask.CreateRenovateTasks(ctx)
 	if err != nil {
-		return fmt.Errorf("error creating renovate tasks: %v", err)
+		return fmt.Errorf("error creating renovate tasks: %w", err)
 	}
 
 	return nil

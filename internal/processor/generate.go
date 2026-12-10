@@ -60,12 +60,12 @@ func Generate(ctx context.Context, githubConfig *GitHubConfig, options GenerateC
 
 	tokenString, err := service.GenerateJWT(githubConfig.ApplicationID, parsedKey)
 	if err != nil {
-		return fmt.Errorf("error generating JWT: %v", err)
+		return fmt.Errorf("error generating JWT: %w", err)
 	}
 
 	client, err := service.CreateClient(ctx, tokenString, githubConfig.Endpoint)
 	if err != nil {
-		return fmt.Errorf("error creating github client: %v", err)
+		return fmt.Errorf("error creating github client: %w", err)
 	}
 
 	var renovateTask GenerateTask
@@ -76,7 +76,7 @@ func Generate(ctx context.Context, githubConfig *GitHubConfig, options GenerateC
 
 	err = renovateTask.GenerateConfig(ctx)
 	if err != nil {
-		return fmt.Errorf("error creating renovate tasks: %v", err)
+		return fmt.Errorf("error creating renovate tasks: %w", err)
 	}
 
 	return nil

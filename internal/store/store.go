@@ -4,16 +4,17 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"io"
 )
 
 func GetS3Object(ctx context.Context, bucketName string, key string) (string, error) {
 	cfg, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		return "", fmt.Errorf("unable to load SDK config, %v", err)
+		return "", fmt.Errorf("unable to load SDK config, %w", err)
 	}
 
 	s3Client := s3.NewFromConfig(cfg)
@@ -23,14 +24,14 @@ func GetS3Object(ctx context.Context, bucketName string, key string) (string, er
 		Key:    aws.String(key),
 	})
 	if err != nil {
-		return "", fmt.Errorf("Failed to get object from S3, %v", err)
+		return "", fmt.Errorf("failed to get object from S3, %w", err)
 	}
 	defer getObjectOutput.Body.Close()
 
 	buf := new(bytes.Buffer)
 	_, err = io.Copy(buf, getObjectOutput.Body)
 	if err != nil {
-		return "", fmt.Errorf("Failed to read object data, %v", err)
+		return "", fmt.Errorf("failed to read object data, %w", err)
 	}
 
 	return buf.String(), nil
