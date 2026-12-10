@@ -26,6 +26,15 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	subnets := os.Getenv("AWS_ECS_TASK_SUBNET_IDS")
 	securityGroups := os.Getenv("AWS_ECS_TASK_SECURITY_GROUP_IDS")
 
+	if webhookSecret == "" {
+		fmt.Println("WEBHOOK_SECRET is not configured")
+
+		return events.APIGatewayProxyResponse{
+			Body:       http.StatusText(http.StatusInternalServerError),
+			StatusCode: http.StatusInternalServerError,
+		}, nil
+	}
+
 	publicIP, err := strconv.ParseBool(assignPublicIP)
 	if err != nil {
 		fmt.Println("Error parsing value for AWS_ECS_TASK_PUBLIC_IP")
@@ -39,7 +48,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	valid, err := validateGitHubSignature(request.Body, signature, []byte(webhookSecret))
 	if err != nil {
 		return events.APIGatewayProxyResponse{
-			Body:       "Unauthorized",
+			Body:       http.StatusText(http.StatusUnauthorized),
 			StatusCode: http.StatusUnauthorized,
 		}, nil
 	}
@@ -47,7 +56,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	if !valid {
 		fmt.Println("Invalid signature")
 		return events.APIGatewayProxyResponse{
-			Body:       "Unauthorized",
+			Body:       http.StatusText(http.StatusUnauthorized),
 			StatusCode: http.StatusUnauthorized,
 		}, nil
 	}
@@ -56,7 +65,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	if err != nil {
 		fmt.Printf("Error parsing webhook: %s\n", err)
 		return events.APIGatewayProxyResponse{
-			Body:       "Bad Request",
+			Body:       http.StatusText(http.StatusBadRequest),
 			StatusCode: http.StatusBadRequest,
 		}, nil
 	}
@@ -89,7 +98,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 			if err != nil {
 				fmt.Printf("Error creating task service: %s\n", err)
 				return events.APIGatewayProxyResponse{
-					Body:       "Internal Server Error",
+					Body:       http.StatusText(http.StatusInternalServerError),
 					StatusCode: http.StatusInternalServerError,
 				}, nil
 			}
@@ -101,7 +110,14 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 				InstallationID: installationID,
 			}
 
-			runTask(ctx, svc, taskConfig)
+			if err := runTask(ctx, svc, taskConfig); err != nil {
+				fmt.Printf("Error running task: %s\n", err)
+
+				return events.APIGatewayProxyResponse{
+					Body:       http.StatusText(http.StatusInternalServerError),
+					StatusCode: http.StatusInternalServerError,
+				}, nil
+			}
 		}
 	case *github.InstallationRepositoriesEvent:
 		if e.GetAction() == "added" {
@@ -109,7 +125,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 			if err != nil {
 				fmt.Printf("Error creating task service: %s\n", err)
 				return events.APIGatewayProxyResponse{
-					Body:       "Internal Server Error",
+					Body:       http.StatusText(http.StatusInternalServerError),
 					StatusCode: http.StatusInternalServerError,
 				}, nil
 			}
@@ -121,7 +137,14 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 				InstallationID: installationID,
 			}
 
-			runTask(ctx, svc, taskConfig)
+			if err := runTask(ctx, svc, taskConfig); err != nil {
+				fmt.Printf("Error running task: %s\n", err)
+
+				return events.APIGatewayProxyResponse{
+					Body:       http.StatusText(http.StatusInternalServerError),
+					StatusCode: http.StatusInternalServerError,
+				}, nil
+			}
 		}
 	default:
 		fmt.Printf("Unhandled event type: %s\n", eventType)
@@ -132,11 +155,9 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 	}, nil
 }
 
-func runTask(ctx context.Context, svc *service.TaskService, taskConfig service.RunTaskConfig) {
+func runTask(ctx context.Context, svc *service.TaskService, taskConfig service.RunTaskConfig) error {
 	_, err := svc.RunTask(ctx, taskConfig)
-	if err != nil {
-		fmt.Printf("Error running task: %s\n", err)
-	}
+	return err
 }
 
 func validateGitHubSignature(body string, signature string, secret []byte) (bool, error) {

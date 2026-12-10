@@ -89,9 +89,7 @@ func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, 
 	}
 
 	endpoint := fmt.Sprintf("%s://%s%s", a.Client.BaseURL.Scheme, a.Client.BaseURL.Host, a.Client.BaseURL.Path)
-	processor(ctx, *installation.Account.Login, repoList, installationToken, endpoint)
-
-	return nil
+	return processor(ctx, *installation.Account.Login, repoList, installationToken, endpoint)
 }
 
 func CreateClient(ctx context.Context, token string, endpoint string) (*github.Client, error) {

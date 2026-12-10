@@ -2,7 +2,6 @@ package controller
 
 import (
 	"fmt"
-	"log"
 
 	"github.com/coding-ia/renovate-controller/internal/processor"
 	"github.com/spf13/cobra"
@@ -13,10 +12,10 @@ var generateConfigCmd = &cobra.Command{
 	Use:   "generate-config",
 	Short: "Genereate renovate config",
 	Long:  ``,
-	Run:   generateConfigCommand,
+	RunE:  generateConfigCommand,
 }
 
-func generateConfigCommand(cmd *cobra.Command, args []string) {
+func generateConfigCommand(cmd *cobra.Command, args []string) error {
 	appId := viper.GetString("appId")
 	pemSecretArn := viper.GetString("pem-aws-secret")
 	githubEndpoint := viper.GetString("endpoint")
@@ -28,8 +27,7 @@ func generateConfigCommand(cmd *cobra.Command, args []string) {
 	ctx := cmd.Context()
 	privateKey, err := parsePrivateKey(ctx, pemSecretArn)
 	if err != nil {
-		fmt.Printf("Error retrieving private key: %v\n", err)
-		return
+		return fmt.Errorf("error retrieving private key: %w", err)
 	}
 
 	githubConfig := &processor.GitHubConfig{
@@ -45,8 +43,5 @@ func generateConfigCommand(cmd *cobra.Command, args []string) {
 		S3ConfigKey:    s3ConfigKey,
 	}
 
-	err = processor.Generate(ctx, githubConfig, options)
-	if err != nil {
-		log.Fatal(err)
-	}
+	return processor.Generate(ctx, githubConfig, options)
 }
