@@ -39,9 +39,11 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 	opts := &github.ListOptions{PerPage: 100}
 	for {
 		installations, resp, err := a.Client.Apps.ListInstallations(ctx, opts)
-
 		if err != nil {
-			return err
+			return errors.Join(
+				taskErrors,
+				fmt.Errorf("error listing installations: %w", err),
+			)
 		}
 
 		for _, installation := range installations {

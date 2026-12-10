@@ -5,19 +5,12 @@ ENV GO111MODULE=on \
   GOOS=linux \
   GOARCH=amd64
 
-RUN apk update && apk upgrade
-RUN apk add upx \
-  gcc \
-  musl-dev
-
 WORKDIR /src
 COPY . .
 
 RUN go build \
-  -ldflags "-s -w -extldflags '-static'" \
-  -o /bin/renovate-controller ./cmd/controller/main.go \
-  && strip /bin/renovate-controller \
-  && upx -q -9 /bin/renovate-controller
+  -ldflags "-s -w" \
+  -o /bin/renovate-controller ./cmd/controller/main.go
 
 FROM alpine:3.25
 
