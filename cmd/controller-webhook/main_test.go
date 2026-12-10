@@ -1,6 +1,7 @@
 package main
 
 import (
+	"net/http"
 	"os"
 	"testing"
 
@@ -52,7 +53,12 @@ func TestAPIGatewaySignature_InValid(t *testing.T) {
 	if err != nil {
 		t.Fail()
 	}
-	if response.Body != "{\"error\": \"Invalid signature\"}" {
-		t.Fail()
+
+	if response.StatusCode != http.StatusUnauthorized {
+		t.Errorf("unexpected status code: %d", response.StatusCode)
+	}
+
+	if response.Body != http.StatusText(http.StatusUnauthorized) {
+		t.Errorf("unexpected response body: %s", response.Body)
 	}
 }

@@ -92,7 +92,7 @@ type TemplateData struct {
 func (g GenerateFuncCallback) GenerateConfig(ctx context.Context, organization string, repos []string, installationToken string, endpoint string) error {
 	config, err := store.GetS3Object(ctx, g.Command.CommandOptions.S3Bucket, g.Command.CommandOptions.S3ConfigKey)
 	if err != nil {
-		return fmt.Errorf("error getting SSM parameter: %w", err)
+		return fmt.Errorf("error retrieving S3 configuration template: %w", err)
 	}
 
 	tmpl, err := template.New("config").Parse(config)
