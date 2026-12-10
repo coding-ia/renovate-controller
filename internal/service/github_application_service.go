@@ -68,7 +68,6 @@ func (a *ApplicationService) EnumerateInstallationRepositories(ctx context.Conte
 
 func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, installationId int64, processor processFunc) error {
 	installation, _, err := a.Client.Apps.GetInstallation(ctx, installationId)
-
 	if err != nil {
 		return err
 	}
@@ -79,7 +78,10 @@ func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, 
 	}
 
 	installationToken := token.GetToken()
-	installationClient, _ := CreateClient(ctx, installationToken, a.Client.BaseURL.Host)
+	installationClient, err := CreateClient(ctx, installationToken, a.Client.BaseURL.Host)
+	if err != nil {
+		return fmt.Errorf("error creating installation client: %w", err)
+	}
 
 	var repoList []string
 	repoOpts := &github.ListOptions{PerPage: 100}
