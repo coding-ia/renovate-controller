@@ -18,8 +18,8 @@ type enumerateFunc func(context.Context, *github.Installation) error
 type processFunc func(context.Context, string, []string, string, string) error
 
 type RenovateGitHubApplicationService interface {
-	EnumerateInstallationRepositories(processor enumerateFunc)
-	ProcessInstallationRepository(installationId int64, processor processFunc) error
+	EnumerateInstallationRepositories(ctx context.Context, processor enumerateFunc) error
+	ProcessInstallationRepository(ctx context.Context, installationId int64, processor processFunc) error
 }
 
 type ApplicationService struct {

@@ -34,7 +34,7 @@ type TaskService struct {
 }
 
 type RenovateTaskService interface {
-	RunTask(installationToken string, repository string, endpoint string) (*ecs.RunTaskOutput, error)
+	RunTask(ctx context.Context, runConfig RunTaskConfig) (*ecs.RunTaskOutput, error)
 }
 
 func NewRenovateTaskService(ctx context.Context, ecsConfig ECSConfig) (*TaskService, error) {
