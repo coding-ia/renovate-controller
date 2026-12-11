@@ -87,10 +87,6 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 	assignPublicIP := types.AssignPublicIpDisabled
 	if t.Config.AWSVPCConfig.AssignPublicIP {
 		assignPublicIP = types.AssignPublicIpEnabled
-	} else {
-		if len(securityGroups) == 0 {
-			log.Printf("No security groups found and public IP disabled.")
-		}
 	}
 
 	if len(securityGroups) == 0 {
