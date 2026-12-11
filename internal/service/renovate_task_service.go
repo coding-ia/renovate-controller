@@ -93,6 +93,10 @@ func (t *TaskService) RunTask(ctx context.Context, runConfig RunTaskConfig) (*ec
 		}
 	}
 
+	if len(securityGroups) == 0 {
+		log.Printf("No security groups found; using default VPC security group")
+	}
+
 	runTaskInput := &ecs.RunTaskInput{
 		Cluster:        aws.String(t.Config.Cluster),
 		TaskDefinition: aws.String(t.Config.Task),

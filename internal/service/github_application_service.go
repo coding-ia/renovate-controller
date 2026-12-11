@@ -102,7 +102,7 @@ func (a *ApplicationService) ProcessInstallationRepository(ctx context.Context, 
 	}
 
 	endpoint := fmt.Sprintf("%s://%s%s", a.Client.BaseURL.Scheme, a.Client.BaseURL.Host, a.Client.BaseURL.Path)
-	return processor(ctx, *installation.Account.Login, repoList, installationToken, endpoint)
+	return processor(ctx, installation.GetAccount().GetLogin(), repoList, installationToken, endpoint)
 }
 
 func CreateClient(ctx context.Context, token string, endpoint string) (*github.Client, error) {
@@ -132,7 +132,7 @@ func GenerateJWT(applicationID string, privateKey *rsa.PrivateKey) (string, erro
 	// Create the claims
 	claims := jwt.MapClaims{
 		"iat": time.Now().Add(time.Second * -60).Unix(), // Issued at time
-		"exp": time.Now().Add(time.Minute * 5).Unix(),   // Expiration time (10 minutes from now)
+		"exp": time.Now().Add(time.Minute * 5).Unix(),   // Expiration time (5 minutes from now)
 		"iss": applicationID,                            // GitHub App ID
 	}
 

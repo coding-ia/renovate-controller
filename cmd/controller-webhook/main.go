@@ -103,7 +103,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 				}, nil
 			}
 
-			installationID := strconv.FormatInt(*e.Installation.ID, 10)
+			installationID := strconv.FormatInt(e.GetInstallation().GetID(), 10)
 
 			taskConfig := service.RunTaskConfig{
 				ApplicationID:  applicationID,
@@ -130,7 +130,7 @@ func handler(ctx context.Context, request events.APIGatewayProxyRequest) (events
 				}, nil
 			}
 
-			installationID := strconv.FormatInt(*e.Installation.ID, 10)
+			installationID := strconv.FormatInt(e.GetInstallation().GetID(), 10)
 
 			taskConfig := service.RunTaskConfig{
 				ApplicationID:  applicationID,

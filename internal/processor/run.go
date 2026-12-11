@@ -94,7 +94,7 @@ func Run(ctx context.Context, githubConfig *GitHubConfig, runConfig *RunCommandO
 func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.Installation) error {
 	installationID := strconv.FormatInt(installation.GetID(), 10)
 
-	log.Printf("Creating renovate task for %s", *installation.Account.Login)
+	log.Printf("Creating renovate task for %s", installation.GetAccount().GetLogin())
 
 	config := internalservice.ECSConfig{
 		Cluster:   r.ClusterName,
