@@ -22,7 +22,6 @@ func runCommand(cmd *cobra.Command, args []string) error {
 	appId := viper.GetString("appId")
 	pemSecretArn := viper.GetString("pem-aws-secret")
 	githubEndpoint := viper.GetString("endpoint")
-	containerName := viper.GetString("container-name")
 	subnets := viper.GetString("subnet-ids")
 	securityGroups := viper.GetString("security-group-ids")
 	publicIP := viper.GetBool("assign-public-ip")
@@ -49,7 +48,6 @@ func runCommand(cmd *cobra.Command, args []string) error {
 	runConfig := &processor.RunCommandOptions{
 		TaskDefinition: task,
 		ClusterName:    clusterName,
-		ContainerName:  containerName,
 		AssignPublicIP: publicIP,
 		Subnets:        subnetsSlice,
 		SecurityGroups: securityGroupsSlice,

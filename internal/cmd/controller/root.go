@@ -1,10 +1,11 @@
 package controller
 
 import (
-	"github.com/spf13/cobra"
-	"github.com/spf13/viper"
 	"log"
 	"os"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
 var rootCmd = &cobra.Command{
@@ -29,14 +30,12 @@ func Execute() {
 
 	runCmd.Flags().StringP("cluster", "c", "", "ECS Cluster Name")
 	runCmd.Flags().StringP("task", "t", "", "Task Definition Name")
-	runCmd.Flags().String("container-name", "renovate", "Task Container Name")
 	runCmd.Flags().String("subnet-ids", "", "AWS VPC Subnet IDs")
 	runCmd.Flags().String("security-group-ids", "", "AWS VPC SecurityGroup IDs")
 	runCmd.Flags().Bool("assign-public-ip", false, "Assign Public IP to Task")
 
 	mapEnvToFlag(runCmd, "cluster", "AWS_ECS_CLUSTER_NAME")
 	mapEnvToFlag(runCmd, "task", "AWS_ECS_CLUSTER_TASK")
-	mapEnvToFlag(runCmd, "container-name", "AWS_ECS_CLUSTER_TASK_CONTAINER_NAME")
 	mapEnvToFlag(runCmd, "subnet-ids", "AWS_ECS_TASK_SUBNET_IDS")
 	mapEnvToFlag(runCmd, "security-group-ids", "AWS_ECS_TASK_SECURITY_GROUP_IDS")
 	mapEnvToFlag(runCmd, "assign-public-ip", "AWS_ECS_TASK_PUBLIC_IP")

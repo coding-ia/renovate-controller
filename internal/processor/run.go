@@ -28,7 +28,6 @@ type TaskCommandOptions struct {
 type RunCommandOptions struct {
 	TaskDefinition string
 	ClusterName    string
-	ContainerName  string
 	AssignPublicIP bool
 	Subnets        []string
 	SecurityGroups []string
@@ -97,9 +96,8 @@ func (r RunCommandOptions) CreateTask(ctx context.Context, installation *github.
 	log.Printf("Creating renovate task for %s", installation.GetAccount().GetLogin())
 
 	config := internalservice.ECSConfig{
-		Cluster:   r.ClusterName,
-		Task:      r.TaskDefinition,
-		Container: r.ContainerName,
+		Cluster: r.ClusterName,
+		Task:    r.TaskDefinition,
 		AWSVPCConfig: internalservice.ECSVPCConfig{
 			Subnets:        r.Subnets,
 			SecurityGroups: r.SecurityGroups,
